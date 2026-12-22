@@ -1,0 +1,16 @@
+# cargo test --all
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 7 tests
+test a_check_that_never_pinged_is_not_late_yet ... ok
+test a_job_is_late_only_after_its_period_plus_grace ... ok
+test an_alert_is_sent_once_per_silence ... ok
+test pinging_an_unknown_id_reports_nothing_changed ... ok
+test state_survives_reopening_the_database ... ok
+test the_alert_body_reads_like_a_sentence ... ok
+test updating_a_check_keeps_its_history ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
