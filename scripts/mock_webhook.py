@@ -3,12 +3,16 @@
 import http.server
 import json
 import sys
+import time
 
 path = sys.argv[2]
+delay = float(sys.argv[3]) if len(sys.argv) > 3 else 0.0
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):  # noqa: N802
+        if delay:
+            time.sleep(delay)
         length = int(self.headers.get("content-length", 0))
         body = self.rfile.read(length).decode("utf-8", "replace")
         with open(path, "a", encoding="utf-8") as handle:

@@ -159,23 +159,50 @@ fn html_escape(text: &str) -> String {
         .replace('"', "&quot;")
 }
 
+/// The checks that owe an alert at `now`, read under the lock and nothing more.
+///
+/// # Panics
+///
+/// Panics if the store mutex was poisoned by a panicking handler, which would
+/// mean the process is already in a bad state.
+pub fn due_alerts(state: &AppState, now: i64) -> Vec<Check> {
+    let store = state.store.lock().expect("store");
+    store
+        .all()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|check| check.alert_due(now))
+        .collect()
+}
+
+/// Record that an alert went out.
+///
+/// # Panics
+///
+/// Panics if the store mutex was poisoned.
+pub fn mark_alerted(state: &AppState, id: &str, now: i64) {
+    let store = state.store.lock().expect("store");
+    let _ = store.mark_alerted(id, now);
+}
+
 /// The tick that turns silence into alerts.
+///
+/// The lock is deliberately not held while a webhook is called: a slow or dead
+/// webhook must not stall the pings of every other job. A ping that waits four
+/// seconds because another job's webhook is hanging is how a dead-man's switch
+/// starts inventing outages.
 ///
 /// # Panics
 ///
 /// Panics if the store mutex was poisoned by a panicking handler, which would
 /// mean the process is already in a bad state.
 pub fn tick(state: &AppState, now: i64) -> Vec<String> {
-    let store = state.store.lock().expect("store");
-    let checks = store.all().unwrap_or_default();
+    let due = due_alerts(state, now);
     let mut alerted = Vec::new();
-    for check in checks {
-        if !check.alert_due(now) {
-            continue;
-        }
+    for check in due {
         let body = AlertBody::for_check(&check, now);
         alert::send_and_log(&check.webhook, &body);
-        let _ = store.mark_alerted(&check.id, now);
+        mark_alerted(state, &check.id, now);
         alerted.push(check.id);
     }
     alerted

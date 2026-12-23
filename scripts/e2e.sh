@@ -70,6 +70,18 @@ check "pings stop the alerts" '[ "$AFTER" -eq "$BEFORE" ]'
 STATUS=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/ping/unknown")
 check "pinging an unknown job is a 404" '[ "$STATUS" = "404" ]'
 
+# A slow webhook must not stall the pings of other jobs.
+SLOWHOOK=$(( HOOK + 1 ))
+python3 scripts/mock_webhook.py "$SLOWHOOK" "$WORK/slow-alerts.jsonl" 3 &
+SLOW_PID=$!
+curl -s -o /dev/null -X POST "http://127.0.0.1:$PORT/checks" -H 'content-type: application/json' \
+  -d "{\"id\":\"slowhook\",\"name\":\"Slow webhook\",\"period_seconds\":1,\"grace_seconds\":0,\"webhook\":\"http://127.0.0.1:$SLOWHOOK/hook\"}"
+sleep 2.5
+PING_TIME=$(curl -s -o /dev/null -w '%{time_total}' -m 5 "http://127.0.0.1:$PORT/ping/backup")
+check "a ping stays instant while a slow webhook is being called" \
+  'python3 -c "import sys; sys.exit(0 if float(\"$PING_TIME\") < 1.0 else 1)"'
+kill "$SLOW_PID" 2>/dev/null
+
 OUT=$(curl -fsS -m 2 "http://127.0.0.1:$PORT/")
 check "the dashboard lists the job" 'printf "%s" "$OUT" | grep -q "Nightly backup"'
 

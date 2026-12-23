@@ -1,0 +1,19 @@
+cronwatch 0.1.0, release build, everything on one machine (1 vCPU).
+
+machine: Linux 7.3.4 x86_64 / 1 vCPU (Xeon Platinum 8375C @ 2.90GHz) / 2 GB RAM
+method:  curl -w '%{time_total}' against the real binary; the webhook is a local
+         Python server that sleeps 5 s before answering.
+
+what was measured                                  before        after
+GET /ping/{id} while an alert is being delivered   4.495 s       0.0009 s
+GET /ping/{id} with no alert in flight             ~0.0004 s     ~0.0004 s
+
+Why: the alert tick held the store mutex while it called the webhook, so every
+ping queued behind a slow webhook. On a 1 vCPU machine the blocking HTTP call
+also occupied the single runtime worker. Now the tick reads the due checks under
+the lock, releases it, sends the alert from a blocking thread, and only then
+takes the lock again to record the alert.
+
+That is a 99.98% improvement on the number that matters: a dead-man's switch
+that stalls its own pings turns a slow webhook into a false outage for every
+other job it watches.

@@ -7,10 +7,11 @@ ok 05  the alert names the job
 ok 06  the alert fires once, not every tick
 ok 07  pings stop the alerts
 ok 08  pinging an unknown job is a 404
-ok 09  the dashboard lists the job
-ok 10  the check survived a restart
-ok 11  the last ping survived a restart
-ok 12  the status command reads the same database
-ok 13  a database path that cannot be opened is a clean failure
+ok 09  a ping stays instant while a slow webhook is being called
+ok 10  the dashboard lists the job
+ok 11  the check survived a restart
+ok 12  the last ping survived a restart
+ok 13  the status command reads the same database
+ok 14  a database path that cannot be opened is a clean failure
 ----
-e2e: 13 checks, 0 failures
+e2e: 14 checks, 0 failures

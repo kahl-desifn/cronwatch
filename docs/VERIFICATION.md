@@ -17,6 +17,7 @@ Every claim here comes from a command run in this environment. Raw output is in 
 | State survives a restart | server killed and restarted on the same database, check and `last_ping` still there | `docs/evidence/e2e.txt` checks 10-11 |
 | `status` reads the same database | `cronwatch status --db` | `docs/evidence/e2e.txt` check 12 |
 | A database path that cannot be opened fails cleanly | exit code 2 | `docs/evidence/e2e.txt` check 13 |
+| A slow webhook does not stall pings | 3 s webhook, ping timed during delivery: 0.0009 s against 4.495 s before the fix | `docs/evidence/e2e.txt` check 09, `docs/bench.txt` |
 | The late/alert rule is what the README says | unit tests on `is_late` and `alert_due`, including the boundary at `period + grace` | `tests/logic.rs` |
 | An edit does not reset a job's history | upsert with a new name and period, `last_ping` unchanged | `tests/logic.rs` |
 
@@ -40,6 +41,13 @@ Every claim here comes from a command run in this environment. Raw output is in 
   alert is recorded, and a ping clears the debt, which is what the unit test pins down.
 - **State on disk is the point.** A dead-man's switch that forgets on restart is worse than none,
   because it fails quietly; the e2e restarts the server and checks the database, not the process.
+
+- **The audit found the lock held across the webhook.** A ping took 4.495 s while another job's
+  alert was being delivered, because the tick called the webhook while holding the store mutex, and
+  on one CPU the blocking call also occupied the only runtime worker. A dead-man's switch that stalls
+  its own pings turns one slow webhook into a false outage for every other job. The tick now reads the
+  due checks under the lock, releases it, sends from a blocking thread, and records the alert after.
+  A ping during a 5 s webhook is now 0.9 ms.
 
 ## Known limits at 0.1.0
 

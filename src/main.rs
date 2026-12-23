@@ -89,9 +89,21 @@ fn run(cli: Cli) -> Result<()> {
                             tokio::time::interval(Duration::from_secs(interval.max(1)));
                         loop {
                             ticker.tick().await;
-                            let alerted = server::tick(&state, server::now());
-                            for id in alerted {
-                                println!("alerted for {id}");
+                            // The webhook call blocks; keep it off the runtime
+                            // worker so pings and the dashboard stay instant
+                            // while an alert is being delivered.
+                            let state = Arc::clone(&state);
+                            let result = tokio::task::spawn_blocking(move || {
+                                server::tick(&state, server::now())
+                            })
+                            .await;
+                            match result {
+                                Ok(alerted) => {
+                                    for id in alerted {
+                                        println!("alerted for {id}");
+                                    }
+                                }
+                                Err(err) => eprintln!("the alert tick failed: {err}"),
                             }
                         }
                     })
