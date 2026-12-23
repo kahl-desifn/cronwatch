@@ -1,0 +1,10 @@
+=== the published v0.1.0 Linux artifact, downloaded and run ===
+cronwatch 0.1.0
+cronwatch: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, BuildID[sha1]=da69bc5f5
+--- create a check with a 2s period, no pings, a real local webhook ---
+create -> 201
+webhook received:
+{"path": "/hook", "body": "{\"id\":\"job\",\"name\":\"Released job\",\"silence_seconds\":3,\"deadline_seconds\":2,\"text\":\"Released job has not pinged for 3s (deadline 2s)\"}"}
+ping -> 200
+dashboard contains: Released job
+status: job  Released job  silence 0s  deadline 2s  ok

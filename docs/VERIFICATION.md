@@ -18,6 +18,7 @@ Every claim here comes from a command run in this environment. Raw output is in 
 | `status` reads the same database | `cronwatch status --db` | `docs/evidence/e2e.txt` check 12 |
 | A database path that cannot be opened fails cleanly | exit code 2 | `docs/evidence/e2e.txt` check 13 |
 | A slow webhook does not stall pings | 3 s webhook, ping timed during delivery: 0.0009 s against 4.495 s before the fix | `docs/evidence/e2e.txt` check 09, `docs/bench.txt` |
+| The published v0.1.0 Linux artifact works | downloaded the musl tarball, created a check, watched a real webhook receive the alert, pinged it, read the dashboard and `status` | `docs/evidence/release.txt` |
 | The late/alert rule is what the README says | unit tests on `is_late` and `alert_due`, including the boundary at `period + grace` | `tests/logic.rs` |
 | An edit does not reset a job's history | upsert with a new name and period, `last_ping` unchanged | `tests/logic.rs` |
 
