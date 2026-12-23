@@ -67,6 +67,20 @@ A job is late when `now - last_ping > period_seconds + grace_seconds`. An alert 
 silence: after it fires, `last_alert` is recorded, and the next ping clears the debt. A job that has
 never pinged is not late, because a brand new check should not page anyone.
 
+## Performance
+
+One vCPU, everything local, `curl -w '%{time_total}'` against the release binary:
+
+| Request | Time |
+| --- | --- |
+| `GET /ping/{id}`, nothing else happening | 0.4 ms |
+| `GET /ping/{id}` while a 5 s webhook is being delivered | 0.9 ms |
+
+The second row is the one that matters. The first version held the store lock while it called the
+webhook, so a ping waited 4.495 s behind another job's slow webhook, and on one CPU the blocking call
+also occupied the only runtime worker. A dead-man's switch that stalls its own pings turns one slow
+webhook into a false outage for every other job. Method and before/after: `docs/bench.txt`.
+
 ## Limits
 
 - One process, one SQLite file. No clustering, no shared state between instances.
